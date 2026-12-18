@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Критерий Гурвица — решение в условиях риска</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top" id="nav"></header>
+<main>
+<h1>Критерий Гурвица</h1>
+<p class="sub">Компромисс между пессимизмом и оптимизмом с коэффициентом склонности к риску λ</p>
+<section class="card theory">
+  <h2>Теория</h2>
+  <p>Критерий соединяет крайний пессимизм (Вальд) и крайний оптимизм (максимакс). Коэффициент λ ∈ [0; 1] — склонность к риску: вес лучшего исхода. Вес худшего исхода равен 1 − λ.</p>
+  <div class="formula">H<sub>i</sub> = λ · max<sub>j</sub> a<sub>ij</sub> + (1 − λ) · min<sub>j</sub> a<sub>ij</sub>,&nbsp;&nbsp; H = max<sub>i</sub> H<sub>i</sub></div>
+  <ul>
+    <li>λ = 0 — критерий Вальда (максимин);</li>
+    <li>λ = 1 — критерий максимакса (крайний оптимизм);</li>
+    <li>0 &lt; λ &lt; 1 — умеренная склонность к риску; чем больше λ, тем выше готовность рисковать.</li>
+  </ul>
+  <h3>Алгоритм</h3>
+  <ol>
+    <li>Задать λ по отношению ЛПР к риску.</li>
+    <li>Для каждой строки найти max и min.</li>
+    <li>Вычислить H<sub>i</sub> и выбрать строку с наибольшим значением.</li>
+  </ol>
+  <h3>Когда применять</h3>
+  <p>Когда нужно учесть личное отношение к риску. Недостаток: учитываются только два крайних исхода каждой стратегии, остальные игнорируются.</p>
+</section>
+<div id="app"></div>
+</main>
+<script src="lib.js"></script>
+<script>
+Risk.mount('hurwicz.html', function (M) {
+  var c = M.res.hurwicz, lam = M.lambda, pal = Risk.palette();
+  var ranges = Risk.hurwiczRanges(M.a, M.labels);
+  var rows = M.a.map(function (row, i) {
+    var mx = Math.max.apply(null, row), mn = Math.min.apply(null, row);
+    return '<tr><td class="name">' + Risk.esc(M.labels[i]) + '</td><td>' + Risk.num(mx) + '</td><td>' + Risk.num(mn) + '</td>' +
+      '<td class="expr">' + Risk.num(lam, 3) + '·' + Risk.paren(mx) + ' + ' + Risk.num(1 - lam, 3) + '·' + Risk.paren(mn) + '</td>' +
+      '<td class="' + (c.best.indexOf(i) !== -1 ? 'win' : '') + '">' + Risk.num(c.values[i]) + '</td></tr>';
+  }).join('');
+  var legend = M.labels.map(function (lab, i) {
+    return '<span><i style="background:' + pal[i % pal.length] + '"></i>' + Risk.esc(lab) + '</span>';
+  }).join('');
+  var rr = ranges.map(function (r) {
+    var tie = (r.to - r.from < 0.0015 && r.from > 0 && r.to < 1);
+    return '<tr><td>' + (tie ? 'λ = ' + Risk.num(r.from, 3) + ' (равноценны)' : 'от ' + Risk.num(r.from, 3) + ' до ' + Risk.num(r.to, 3)) +
+      '</td><td class="name">' + Risk.esc(r.names) + '</td></tr>';
+  }).join('');
+  return '<section class="card"><h2>Расчёт при λ = ' + Risk.num(lam, 3) + '</h2>' +
+    '<form id="lamform"><label for="lambda">Коэффициент склонности к риску λ (от 0 до 1)</label>' +
+    '<input type="text" id="lambda" value="' + Risk.esc(M.in.lambda) + '" style="max-width:160px"> <button type="submit">Пересчитать</button></form>' +
+    '<div class="scroll" style="margin-top:14px"><table><tr><th class="name">Стратегия</th><th>max</th><th>min</th><th>Вычисление</th><th>H</th></tr>' + rows + '</table></div>' +
+    Risk.barChart(M.labels, c.values, c.best, c.color) +
+    Risk.resultBox(M, 'hurwicz', 'H = ' + Risk.num(Math.max.apply(null, c.values))) + '</section>' +
+    '<section class="card"><h2>Чувствительность выбора к λ</h2>' + Risk.lineChart(M.a, lam) +
+    '<div class="legend">' + legend + '</div>' +
+    '<div class="scroll" style="margin-top:14px"><table><tr><th>Диапазон λ</th><th class="name">Оптимальная стратегия</th></tr>' + rr + '</table></div>' +
+    '<div class="hint">Границы найдены с шагом 0,001; в точках пересечения прямых стратегии равноценны.</div></section>';
+}, function (M, rerender) {
+  document.getElementById('lamform').addEventListener('submit', function (e) {
+    e.preventDefault();
+    Risk.setInput({ lambda: document.getElementById('lambda').value });
+    rerender();
+  });
+});
+</script>
+</body>
+</html>

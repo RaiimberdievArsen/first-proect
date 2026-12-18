@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Критерий Сэвиджа — решение в условиях риска</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top" id="nav"></header>
+<main>
+<h1>Критерий Сэвиджа (минимакс сожалений)</h1>
+<p class="sub">Минимизация максимальной упущенной выгоды</p>
+<section class="card theory">
+  <h2>Теория</h2>
+  <p>Сожаление (риск) — это потери из-за того, что выбрана не лучшая стратегия для реализовавшегося состояния. Строится матрица рисков, затем выбирается стратегия, у которой наибольшее сожаление минимально.</p>
+  <div class="formula">r<sub>ij</sub> = max<sub>i</sub> a<sub>ij</sub> − a<sub>ij</sub>,&nbsp;&nbsp; S = min<sub>i</sub> ( max<sub>j</sub> r<sub>ij</sub> )</div>
+  <h3>Алгоритм</h3>
+  <ol>
+    <li>В каждом столбце найти максимальный выигрыш.</li>
+    <li>Вычесть из него все элементы столбца — получится матрица сожалений.</li>
+    <li>В каждой строке найти максимальное сожаление.</li>
+    <li>Выбрать строку с наименьшим из максимумов.</li>
+  </ol>
+  <h3>Когда применять</h3>
+  <p>Когда важно не упустить выгоду и не жалеть о принятом решении. Это менее пессимистичный критерий, чем критерий Вальда.</p>
+</section>
+<div id="app"></div>
+</main>
+<script src="lib.js"></script>
+<script>
+Risk.mount('savage.html', function (M) {
+  var c = M.res.savage, regret = M.res.regret, colMax = M.res.colMax;
+  var rmax = Math.max.apply(null, [].concat.apply([], regret));
+  var head = '';
+  for (var j = 0; j < M.m; j++) head += '<th>S' + (j + 1) + '</th>';
+  var payoff = M.a.map(function (row, i) {
+    return '<tr><td class="name">' + Risk.esc(M.labels[i]) + '</td>' + row.map(function (v) { return '<td>' + Risk.num(v) + '</td>'; }).join('') + '</tr>';
+  }).join('');
+  var maxRow = '<tr><th class="name">max по столбцу</th>' + colMax.map(function (v) { return '<th>' + Risk.num(v) + '</th>'; }).join('') + '</tr>';
+  var reg = regret.map(function (row, i) {
+    return '<tr><td class="name">' + Risk.esc(M.labels[i]) + '</td>' +
+      row.map(function (v) { return '<td class="cell" style="background:' + Risk.heatColor(rmax > 0 ? 1 - v / rmax : 1) + '">' + Risk.num(v) + '</td>'; }).join('') +
+      '<td class="' + (c.best.indexOf(i) !== -1 ? 'win' : '') + '">' + Risk.num(c.values[i]) + '</td></tr>';
+  }).join('');
+  return '<section class="card"><h2>Расчёт для ваших данных</h2>' +
+    '<h3>Платёжная матрица и максимумы по столбцам</h3><div class="scroll"><table><tr><th class="name">Стратегия</th>' + head + '</tr>' + payoff + maxRow + '</table></div>' +
+    '<h3>Матрица сожалений</h3><div class="scroll"><table class="heat"><tr><th class="name">Стратегия</th>' + head + '<th>max сожаление</th></tr>' + reg + '</table></div>' +
+    Risk.barChart(M.labels, c.values, c.best, c.color) +
+    Risk.resultBox(M, 'savage', 'S = ' + Risk.num(Math.min.apply(null, c.values))) + '</section>';
+});
+</script>
+</body>
+</html>

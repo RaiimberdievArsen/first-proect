@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Главная — решение в условиях риска</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top" id="nav"></header>
+<main>
+<h1>Выбор стратегии в условиях риска</h1>
+<p class="sub">Критерии Вальда, Лапласа, Байеса, Сэвиджа и Гурвица (с коэффициентом склонности к риску λ)</p>
+
+<form id="f" class="card">
+  <h2>Исходные данные</h2>
+  <div class="grid2">
+    <div>
+      <label for="labels">Названия стратегий (по одному в строке)</label>
+      <textarea id="labels" rows="5"></textarea>
+      <label for="matrix">Платёжная матрица (строка — стратегия, столбец — состояние)</label>
+      <textarea id="matrix" rows="6"></textarea>
+      <div class="hint">Числа через пробел, «;» или табуляцию. Десятичный разделитель — точка или запятая.</div>
+    </div>
+    <div>
+      <label for="probs">Вероятности состояний (для критерия Байеса)</label>
+      <input type="text" id="probs">
+      <div class="hint">По одной на каждый столбец. Если сумма ≠ 1, значения будут нормированы.</div>
+      <label for="lambda">Коэффициент склонности к риску λ (от 0 до 1)</label>
+      <input type="text" id="lambda">
+      <div class="hint">λ = 0 — крайний пессимизм (критерий Вальда), λ = 1 — крайний оптимизм (максимакс).</div>
+      <button type="submit">Рассчитать</button>
+      <button type="button" id="reset" class="secondary">Сбросить к примеру</button>
+    </div>
+  </div>
+</form>
+
+<div id="app"></div>
+</main>
+<script src="lib.js"></script>
+<script>
+(function () {
+  var KEYS = ['labels', 'matrix', 'probs', 'lambda'];
+  var app = document.getElementById('app');
+
+  function fill() {
+    var inp = Risk.getInput();
+    KEYS.forEach(function (k) { document.getElementById(k).value = inp[k]; });
+  }
+
+  function render() {
+    document.getElementById('nav').innerHTML = Risk.navHtml('index.html');
+    var M = Risk.model();
+    if (M.error) {
+      app.innerHTML = '<div class="err"><strong>Ошибка ввода:</strong> ' + Risk.esc(M.error) + '</div>';
+      return;
+    }
+    var res = M.res, labels = M.labels, short = M.short;
+    var keys = ['wald', 'laplace', 'bayes', 'savage', 'hurwicz'];
+    var rmax = Math.max.apply(null, [].concat.apply([], res.regret));
+    var html = '';
+    if (M.notice) html += '<div class="note">' + Risk.esc(M.notice) + '</div>';
+
+    // Ссылки на страницы с теорией
+    html += '<section class="card"><h2>Теория и разбор по критериям</h2><div class="cards">' +
+      keys.map(function (k) {
+        var c = res[k];
+        return '<a href="' + c.url + '" style="border-top-color:' + c.color + '"><strong>Критерий ' + Risk.esc(c.title) +
+          '</strong><small>Выбор: ' + Risk.esc(Risk.names(c.best, short)) + '</small></a>';
+      }).join('') + '</div></section>';
+
+    // Матрица выплат и матрица сожалений
+    var th = '';
+    for (var j = 0; j < M.m; j++) th += '<th>S' + (j + 1) + '</th>';
+    var regRows = res.regret.map(function (row, i) {
+      return '<tr><td class="name">' + Risk.esc(labels[i]) + '</td>' +
+        row.map(function (v) {
+          return '<td class="cell" style="background:' + Risk.heatColor(rmax > 0 ? 1 - v / rmax : 1) + '">' + Risk.num(v) + '</td>';
+        }).join('') +
+        '<td class="' + (res.savage.best.indexOf(i) !== -1 ? 'win' : '') + '">' + Risk.num(Math.max.apply(null, row)) + '</td></tr>';
+    }).join('');
+    html += '<section class="card"><h2>Платёжная матрица и матрица сожалений</h2><div class="grid2">' +
+      '<div>' + Risk.payoffTable(M) + '<div class="hint">Зелёное — высокая прибыль, красное — низкая.</div></div>' +
+      '<div class="scroll"><table class="heat"><tr><th class="name">Сожаления</th>' + th + '<th>max</th></tr>' + regRows + '</table>' +
+      '<div class="hint">r<sub>ij</sub> = max по столбцу − a<sub>ij</sub>. Зелёное — малое сожаление.</div></div></div></section>';
+
+    // Диаграммы по каждому критерию
+    html += '<section class="card"><h2>Итоги по критериям (★ — оптимальная стратегия)</h2><div class="grid2">' +
+      keys.map(function (k) {
+        var c = res[k];
+        return '<div><div class="crit-title"><strong>Критерий ' + Risk.esc(c.title) +
+          (k === 'hurwicz' ? ', λ = ' + Risk.num(M.lambda, 3) : '') + '</strong>' +
+          '<small><a href="' + c.url + '">теория и расчёт →</a></small></div>' +
+          Risk.barChart(labels, c.values, c.best, c.color) +
+          '<div>Выбор: <span class="pill">' + Risk.esc(Risk.names(c.best, labels)) + '</span></div></div>';
+      }).join('') + '</div></section>';
+
+    // Сводная таблица
+    var sumRows = M.a.map(function (row, i) {
+      return '<tr><td class="name">' + Risk.esc(labels[i]) + '</td>' + keys.map(function (k) {
+        var c = res[k];
+        return '<td class="' + (c.best.indexOf(i) !== -1 ? 'win' : '') + '">' + Risk.num(c.values[i]) + '</td>';
+      }).join('') + '</tr>';
+    }).join('');
+    html += '<section class="card"><h2>Сводная таблица</h2><div class="scroll"><table><tr><th class="name">Стратегия</th>' +
+      keys.map(function (k) { return '<th>' + Risk.esc(res[k].title) + '</th>'; }).join('') + '</tr>' + sumRows +
+      '<tr><th class="name">Выбор</th>' + keys.map(function (k) { return '<th>' + Risk.esc(Risk.names(res[k].best, short)) + '</th>'; }).join('') + '</tr></table></div>' +
+      '<div class="hint">Рамкой выделены оптимальные значения. Для Сэвиджа оптимум — минимальное из максимальных сожалений.</div></section>';
+
+    app.innerHTML = html;
+  }
+
+  document.getElementById('f').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var obj = {};
+    KEYS.forEach(function (k) { obj[k] = document.getElementById(k).value; });
+    Risk.setInput(obj);
+    render();
+  });
+  document.getElementById('reset').addEventListener('click', function () {
+    Risk.resetInput();
+    fill();
+    render();
+  });
+
+  fill();
+  render();
+})();
+</script>
+</body>
+</html>

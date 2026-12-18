@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Критерий Байеса — решение в условиях риска</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top" id="nav"></header>
+<main>
+<h1>Критерий Байеса</h1>
+<p class="sub">Максимум ожидаемого выигрыша при известных вероятностях (условия риска)</p>
+<section class="card theory">
+  <h2>Теория</h2>
+  <p>Если вероятности p<sub>j</sub> состояний известны, каждая стратегия оценивается математическим ожиданием выигрыша. Лучшей считается стратегия с наибольшим ожиданием.</p>
+  <div class="formula">B = max<sub>i</sub> ( Σ<sub>j</sub> p<sub>j</sub> · a<sub>ij</sub> ),&nbsp; Σ p<sub>j</sub> = 1</div>
+  <h3>Алгоритм</h3>
+  <ol>
+    <li>Умножить каждый элемент строки на вероятность его состояния.</li>
+    <li>Сложить произведения — получится ожидаемый выигрыш.</li>
+    <li>Выбрать строку с наибольшим ожиданием.</li>
+  </ol>
+  <h3>Когда применять</h3>
+  <p>Когда решение принимается многократно или вероятности надёжно оценены. Для единичного решения критерий не защищает от неудачного исхода. Дополнительно можно найти ожидаемую ценность полной информации: EVPI = Σ p<sub>j</sub> · max<sub>i</sub> a<sub>ij</sub> − B.</p>
+</section>
+<div id="app"></div>
+</main>
+<script src="lib.js"></script>
+<script>
+Risk.mount('bayes.html', function (M) {
+  var c = M.res.bayes, p = M.p;
+  var evpi = M.res.colMax.reduce(function (s, mx, j) { return s + p[j] * mx; }, 0) - Math.max.apply(null, c.values);
+  var rows = M.a.map(function (row, i) {
+    var terms = row.map(function (v, j) { return Risk.num(p[j], 3) + '·' + Risk.paren(v); });
+    return '<tr><td class="name">' + Risk.esc(M.labels[i]) + '</td>' +
+      '<td class="expr">' + Risk.esc(terms.join(' + ')) + '</td>' +
+      '<td class="' + (c.best.indexOf(i) !== -1 ? 'win' : '') + '">' + Risk.num(c.values[i]) + '</td></tr>';
+  }).join('');
+  return '<section class="card"><h2>Расчёт для ваших данных</h2>' + Risk.payoffTable(M, false) +
+    '<div class="scroll" style="margin-top:14px"><table><tr><th class="name">Стратегия</th><th>Вычисление</th><th>Ожидание</th></tr>' + rows + '</table></div>' +
+    Risk.barChart(M.labels, c.values, c.best, c.color) +
+    Risk.resultBox(M, 'bayes', 'B = ' + Risk.num(Math.max.apply(null, c.values))) +
+    '<p class="muted">Ожидаемая ценность полной информации: EVPI = ' + Risk.num(evpi) +
+    ' — столько в среднем стоит знание реального состояния спроса заранее.</p></section>';
+});
+</script>
+</body>
+</html>

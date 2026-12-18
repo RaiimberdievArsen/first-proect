@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Критерий Вальда — решение в условиях риска</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top" id="nav"></header>
+<main>
+<h1>Критерий Вальда (максимин)</h1>
+<p class="sub">Принцип гарантированного результата, крайний пессимизм</p>
+<section class="card theory">
+  <h2>Теория</h2>
+  <p>ЛПР считает, что природа всегда выбирает для него наихудшее состояние. Поэтому для каждой стратегии берётся минимальный выигрыш, а из этих минимумов выбирается наибольший.</p>
+  <div class="formula">W = max<sub>i</sub> ( min<sub>j</sub> a<sub>ij</sub> )</div>
+  <h3>Алгоритм</h3>
+  <ol>
+    <li>В каждой строке платёжной матрицы найти минимальный элемент.</li>
+    <li>Выбрать строку с наибольшим из найденных минимумов.</li>
+  </ol>
+  <h3>Когда применять</h3>
+  <p>Когда ошибка недопустима (высокая цена неудачи) или вероятности состояний неизвестны. Недостаток: критерий игнорирует выгодные исходы и может быть слишком осторожным.</p>
+</section>
+<div id="app"></div>
+</main>
+<script src="lib.js"></script>
+<script>
+Risk.mount('wald.html', function (M) {
+  var c = M.res.wald;
+  var rows = M.a.map(function (row, i) {
+    return '<tr><td class="name">' + Risk.esc(M.labels[i]) + '</td>' +
+      '<td class="expr">min(' + row.map(function (v) { return Risk.num(v); }).join('; ') + ')</td>' +
+      '<td class="' + (c.best.indexOf(i) !== -1 ? 'win' : '') + '">' + Risk.num(c.values[i]) + '</td></tr>';
+  }).join('');
+  return '<section class="card"><h2>Расчёт для ваших данных</h2>' + Risk.payoffTable(M, false) +
+    '<div class="scroll" style="margin-top:14px"><table><tr><th class="name">Стратегия</th><th>Выплаты</th><th>min</th></tr>' + rows + '</table></div>' +
+    Risk.barChart(M.labels, c.values, c.best, c.color) +
+    Risk.resultBox(M, 'wald', 'W = ' + Risk.num(Math.max.apply(null, c.values))) + '</section>';
+});
+</script>
+</body>
+</html>

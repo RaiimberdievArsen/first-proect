@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Критерий Лапласа — решение в условиях риска</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top" id="nav"></header>
+<main>
+<h1>Критерий Лапласа</h1>
+<p class="sub">Принцип недостаточного основания: все состояния равновероятны</p>
+<section class="card theory">
+  <h2>Теория</h2>
+  <p>Если нет оснований считать одно состояние природы вероятнее другого, их принимают равновероятными: p<sub>j</sub> = 1/m. Для каждой стратегии считается среднее значение выплат, выбирается стратегия с наибольшим средним.</p>
+  <div class="formula">L = max<sub>i</sub> ( (1/m) · Σ<sub>j</sub> a<sub>ij</sub> )</div>
+  <h3>Алгоритм</h3>
+  <ol>
+    <li>Найти сумму элементов каждой строки.</li>
+    <li>Разделить её на число состояний m.</li>
+    <li>Выбрать строку с наибольшим средним.</li>
+  </ol>
+  <h3>Когда применять</h3>
+  <p>При полной неопределённости, когда вероятности неизвестны и нет предпочтений по отношению к риску. Критерий совпадает с критерием Байеса при равных вероятностях.</p>
+</section>
+<div id="app"></div>
+</main>
+<script src="lib.js"></script>
+<script>
+Risk.mount('laplace.html', function (M) {
+  var c = M.res.laplace, m = M.m;
+  var rows = M.a.map(function (row, i) {
+    var s = row.reduce(function (x, y) { return x + y; }, 0);
+    return '<tr><td class="name">' + Risk.esc(M.labels[i]) + '</td>' +
+      '<td class="expr">(' + row.map(Risk.paren).join(' + ') + ') / ' + m + ' = ' + Risk.num(s) + ' / ' + m + '</td>' +
+      '<td class="' + (c.best.indexOf(i) !== -1 ? 'win' : '') + '">' + Risk.num(c.values[i]) + '</td></tr>';
+  }).join('');
+  return '<section class="card"><h2>Расчёт для ваших данных (m = ' + m + ')</h2>' + Risk.payoffTable(M, false) +
+    '<div class="scroll" style="margin-top:14px"><table><tr><th class="name">Стратегия</th><th>Вычисление</th><th>Среднее</th></tr>' + rows + '</table></div>' +
+    Risk.barChart(M.labels, c.values, c.best, c.color) +
+    Risk.resultBox(M, 'laplace', 'L = ' + Risk.num(Math.max.apply(null, c.values))) + '</section>';
+});
+</script>
+</body>
+</html>
